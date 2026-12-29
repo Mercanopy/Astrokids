@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: var(--font-fredoka), "Comic Sans MS", system-ui, sans-serif;
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #090e24;
+  color: #f8fafc;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-sans);
+}
+
+/* Deep space layered radial glow background */
+.cosmic-bg {
+  background:
+    radial-gradient(ellipse 80% 50% at 15% 10%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 85% 20%, rgba(251, 191, 36, 0.12), transparent 60%),
+    radial-gradient(ellipse 65% 55% at 50% 90%, rgba(52, 211, 153, 0.12), transparent 65%),
+    linear-gradient(180deg, #090e24 0%, #0f1736 45%, #0c122a 100%);
+}
+
+/* Crisp twinkling CSS starfield */
+.starfield {
+  background-image:
+    radial-gradient(2px 2px at 12% 18%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 28% 72%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(2px 2px at 44% 32%, rgba(34, 211, 238, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 61% 84%, rgba(251, 191, 36, 0.8), transparent),
+    radial-gradient(2px 2px at 78% 22%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 88% 64%, rgba(52, 211, 153, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 18% 48%, rgba(251, 191, 36, 0.6), transparent),
+    radial-gradient(2px 2px at 72% 48%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1.5px 1.5px at 54% 12%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 36% 92%, rgba(34, 211, 238, 0.6), transparent),
+    radial-gradient(1px 1px at 9% 82%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 93% 14%, rgba(255, 255, 255, 0.75), transparent);
+  background-size: 360px 360px;
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bounceIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(10px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-float {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spinSlow 18s linear infinite;
+}
+
+.animate-bounce-in {
+  animation: bounceIn 0.45s ease-out both;
+}
+
+/* Friendly chunky sliders for Planet Builder Lab */
+input[type="range"].cosmic-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].cosmic-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #f8fafc;
+  border: 4px solid #22d3ee;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.7);
+  cursor: grab;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].cosmic-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+}
+
+input[type="range"].cosmic-slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #f8fafc;
+  border: 4px solid #22d3ee;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.7);
+  cursor: grab;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starfield,
+  .animate-float,
+  .animate-spin-slow,
+  .animate-bounce-in {
+    animation: none;
+  }
+}
