@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import {
+  createInteractionWithRetry,
   extractJsonFromText,
-  FAST_GENERATION_CONFIG,
-  GEMINI_MODEL,
   getGeminiClient,
 } from "@/lib/gemini";
 
@@ -49,11 +48,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const ai = getGeminiClient();
+    getGeminiClient();
 
-    const interaction = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      generation_config: FAST_GENERATION_CONFIG,
+    const rawText = await createInteractionWithRetry({
       system_instruction: [
         "You are Captain Vega, the warm, playful Chief Astronomer of 'Cosmic Thinkers', mentoring kids ages 7 to 11.",
         "Golden Rules:",
@@ -76,11 +73,6 @@ export async function POST(req: Request) {
         schema: MENTOR_SCHEMA,
       },
     });
-
-    const rawText = interaction.output_text;
-    if (!rawText) {
-      throw new Error("The Chief Astronomer's radio returned static. Please try again!");
-    }
 
     const parsed = extractJsonFromText<MentorOutput>(rawText);
 
