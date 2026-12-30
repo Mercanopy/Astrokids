@@ -6,6 +6,7 @@ import { GoogleGenAI } from "@google/genai";
  * Note: gemini-2.5-flash is deprecated in the current Gemini API.
  */
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 
 export const FAST_GENERATION_CONFIG = {
   thinking_level: "minimal" as const,
@@ -21,9 +22,58 @@ export function getGeminiClient(): GoogleGenAI {
   return new GoogleGenAI({ apiKey });
 }
 
+/**
+ * Resilient wrapper around ai.interactions.create() that retries once
+ * with a fresh client & fallback fast model if Node's HTTP client hits
+ * a transient keep-alive/unusable error.
+ */
+export async function createInteractionWithRetry(params: {
+  system_instruction: string;
+  input: string;
+  response_format?: {
+    type: "text";
+    mime_type: "application/json";
+    schema: Record<string, unknown>;
+  };
+}): Promise<string> {
+  const attempts = [
+    { model: GEMINI_MODEL, generation_config: FAST_GENERATION_CONFIG },
+    { model: GEMINI_FALLBACK_MODEL, generation_config: undefined },
+  ];
+
+  let lastErr: unknown;
+  for (const attempt of attempts) {
+    try {
+      const ai = getGeminiClient();
+      const interaction = await ai.interactions.create({
+        model: attempt.model,
+        ...(attempt.generation_config
+          ? { generation_config: attempt.generation_config }
+          : {}),
+        system_instruction: params.system_instruction,
+        input: params.input,
+        ...(params.response_format
+          ? { response_format: params.response_format }
+          : {}),
+      });
+      const text = interaction.output_text?.trim();
+      if (text) return text;
+      lastErr = new Error("Gemini returned an empty response.");
+    } catch (err) {
+      lastErr = err;
+      console.warn(
+        `Gemini attempt with ${attempt.model} failed:`,
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+  throw lastErr instanceof Error
+    ? lastErr
+    : new Error("Failed to get a response from Gemini.");
+}
+
 export function extractJsonFromText<T>(raw: string): T {
   const trimmed = raw.trim();
-  // Strip optional ```json ... ``` code fences
   const unfenced = trimmed
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
