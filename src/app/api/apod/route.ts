@@ -98,7 +98,10 @@ async function fetchNasaLibraryFallback(): Promise<ApodEntry> {
 }
 
 async function resolveApod(): Promise<ApodEntry> {
-  const apiKey = process.env.NEXT_PUBLIC_NASA_API_KEY?.trim() || "DEMO_KEY";
+  const apiKey =
+    process.env.NASA_API_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_NASA_API_KEY?.trim() ||
+    "DEMO_KEY";
   const apodUrl = `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(
     apiKey
   )}`;

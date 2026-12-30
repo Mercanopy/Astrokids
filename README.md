@@ -29,7 +29,7 @@ A bright, kid-friendly interactive Astronomy web app (ages 7–11) built with **
    cp .env.example .env.local
    ```
    - `GEMINI_API_KEY` *(required)* — Used strictly inside `/api/generate-lesson` and `/api/mentor-reply` (and optional APOD kid-friendly summaries).
-   - `NEXT_PUBLIC_NASA_API_KEY` *(optional)* — Defaults to `DEMO_KEY`.
+   - `NASA_API_KEY` *(optional)* — Server-only NASA Open API key for APOD (defaults to `DEMO_KEY`).
    - `SOLAR_SYSTEM_API_KEY` *(optional)* — Free Bearer key from `api.le-systeme-solaire.net/generatekey.html`. When omitted, the app automatically falls back to live NASA JPL Horizons + Wikipedia REST API facts.
 
 3. Run the development server:
