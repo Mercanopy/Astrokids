@@ -4,28 +4,40 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUp,
   Award,
   CheckCircle2,
+  Lock,
   RotateCcw,
   Sparkles,
   Star,
+  Trophy,
   XCircle,
 } from "lucide-react";
-import type { MissionId, MissionMeta, QuizQuestion } from "@/lib/types";
+import type { LevelId, MissionId, MissionMeta, QuizQuestion } from "@/lib/types";
+import { LEVEL_MAP } from "@/lib/curriculum";
 import { recordMissionScore } from "@/lib/storage";
 
 interface MissionQuizProps {
   missionId: MissionId;
   missionName: string;
+  levelId: LevelId;
   quiz: QuizQuestion[];
   nextMission: MissionMeta | null;
+  reflectionDone: boolean;
+  onJumpToReflection: () => void;
+  onScoreSaved?: () => void;
 }
 
 export function MissionQuiz({
   missionId,
   missionName,
+  levelId,
   quiz,
   nextMission,
+  reflectionDone,
+  onJumpToReflection,
+  onScoreSaved,
 }: MissionQuizProps) {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -36,7 +48,11 @@ export function MissionQuiz({
     0
   );
   const total = quiz.length;
-  const passed = total > 0 && score / total >= 0.5;
+  const accuracy = total > 0 ? Math.round((score / total) * 100) : 0;
+  const passedQuiz = accuracy >= 50;
+  const earnedTrophy95 = accuracy >= 95;
+  const fullyUnlocked = passedQuiz && reflectionDone;
+  const levelDef = LEVEL_MAP[levelId];
 
   function handleSelect(qIdx: number, option: string) {
     if (submitted) return;
@@ -47,6 +63,7 @@ export function MissionQuiz({
     if (!allAnswered) return;
     recordMissionScore(missionId, score, total, nextMission?.id ?? null);
     setSubmitted(true);
+    onScoreSaved?.();
   }
 
   function handleRetry() {
@@ -66,10 +83,10 @@ export function MissionQuiz({
           </span>
           <div>
             <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
-              End-of-Class Space Exam
+              End-of-Class Space Exam ({total} Questions)
             </h2>
             <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
-              Score 2 / {total} stars or higher to unlock the next world!
+              Pass (50%+) + Reflection unlocks next step • 95%+ earns the Supernova Trophy!
             </p>
           </div>
         </div>
@@ -79,16 +96,18 @@ export function MissionQuiz({
       {submitted && (
         <div
           className={`animate-bounce-in mb-7 rounded-3xl border p-6 text-center ${
-            passed
-              ? "border-emerald-400/50 bg-gradient-to-br from-emerald-500/20 via-amber-400/15 to-cyan-500/20"
-              : "border-amber-400/40 bg-amber-400/10"
+            fullyUnlocked
+              ? earnedTrophy95
+                ? "border-yellow-300/70 bg-gradient-to-br from-yellow-400/25 via-amber-400/20 to-emerald-500/20"
+                : "border-emerald-400/50 bg-gradient-to-br from-emerald-500/20 via-amber-400/15 to-cyan-500/20"
+              : "border-amber-400/45 bg-amber-400/10"
           }`}
         >
-          <div className="flex justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-1.5">
             {quiz.map((_, i) => (
               <Star
                 key={i}
-                className={`h-10 w-10 transition-all ${
+                className={`h-8 w-8 transition-all sm:h-9 sm:w-9 ${
                   i < score
                     ? "scale-110 fill-amber-400 text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.75)]"
                     : "text-slate-600"
@@ -98,57 +117,79 @@ export function MissionQuiz({
           </div>
 
           <h3 className="font-display mt-3 text-3xl font-bold text-white sm:text-4xl">
-            {score} / {total} Stars!
+            {score} / {total} Stars ({accuracy}%)!
           </h3>
 
-          {passed ? (
+          {earnedTrophy95 && (
+            <div className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full bg-yellow-400 px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 shadow-lg">
+              <Trophy className="h-4 w-4" />
+              95%+ Supernova Score!
+            </div>
+          )}
+
+          {passedQuiz && !reflectionDone && (
+            <div className="mx-auto mt-4 max-w-lg rounded-2xl border border-rose-400/50 bg-rose-950/55 p-4 text-center">
+              <p className="flex items-center justify-center gap-1.5 text-sm font-extrabold text-rose-200">
+                <Lock className="h-4 w-4" />
+                One Last Step to Unlock the Next Mission!
+              </p>
+              <p className="mt-1 text-sm text-rose-100">
+                Awesome quiz score! Now share your <strong className="text-white">mandatory Philosophical Reflection</strong> with Captain Vega right above to officially complete {missionName}.
+              </p>
+              <button
+                type="button"
+                onClick={onJumpToReflection}
+                className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-300"
+              >
+                <ArrowUp className="h-4 w-4" />
+                Write My Reflection Now
+              </button>
+            </div>
+          )}
+
+          {fullyUnlocked && (
             <>
               <p className="mt-2 text-lg font-bold text-emerald-200">
-                🎉 Woohoo! You mastered {missionName}!
+                🎉 Mission Complete! You mastered {missionName} &amp; reflected like a real scientist!
               </p>
-              {nextMission ? (
-                <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                {nextMission ? (
                   <Link
                     href={`/class/${nextMission.id}`}
                     className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 px-7 py-3.5 text-base font-extrabold text-slate-950 shadow-xl shadow-amber-400/30 transition hover:scale-105"
                   >
                     <Sparkles className="h-5 w-5" />
-                    Blast Off to Class {nextMission.order}: {nextMission.name}!
+                    Next: {nextMission.name}!
                     <ArrowRight className="h-5 w-5" />
                   </Link>
+                ) : (
                   <Link
-                    href="/"
-                    className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3.5 text-base font-bold text-white hover:bg-white/20"
+                    href="/medals"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-400 px-7 py-3.5 text-base font-extrabold text-slate-950 shadow-xl transition hover:scale-105"
                   >
-                    Back to Space Map
+                    <Trophy className="h-5 w-5" />
+                    Check {levelDef.shortTitle} Medal &amp; Certificate!
                   </Link>
-                </div>
-              ) : (
-                <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  <Link
-                    href="/game"
-                    className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-7 py-3.5 text-base font-extrabold text-slate-950 shadow-xl transition hover:scale-105"
-                  >
-                    🧪 Celebrate in Planet Builder Lab!
-                  </Link>
-                  <Link
-                    href="/"
-                    className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3.5 text-base font-bold text-white hover:bg-white/20"
-                  >
-                    Back to Space Map
-                  </Link>
-                </div>
-              )}
+                )}
+                <Link
+                  href={`/?level=${levelId}`}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3.5 text-base font-bold text-white hover:bg-white/20"
+                >
+                  Back to Space Map
+                </Link>
+              </div>
             </>
-          ) : (
+          )}
+
+          {!passedQuiz && (
             <>
               <p className="mt-2 text-base font-bold text-amber-100">
-                Great try, explorer! Check the fun explanations below and try again to unlock the next planet!
+                Great try, explorer! Check the explanations below and retake the quiz to pass.
               </p>
               <button
                 type="button"
                 onClick={handleRetry}
-                className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-6 py-3 text-base font-extrabold text-slate-950 transition hover:bg-amber-300"
+                className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-6 py-3 text-base font-extrabold text-slate-950 hover:bg-amber-300"
               >
                 <RotateCcw className="h-5 w-5" />
                 Try Exam Again
@@ -166,7 +207,7 @@ export function MissionQuiz({
 
           return (
             <div
-              key={q.question}
+              key={`${q.question}-${qIdx}`}
               className="rounded-2xl border border-white/10 bg-slate-950/45 p-5"
             >
               <p className="font-display text-lg font-bold text-white sm:text-xl">
@@ -253,15 +294,15 @@ export function MissionQuiz({
         </div>
       )}
 
-      {submitted && !passed && (
-        <div className="mt-6 text-center">
+      {submitted && accuracy < 95 && passedQuiz && (
+        <div className="mt-5 text-center">
           <button
             type="button"
             onClick={handleRetry}
-            className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-7 py-3.5 text-base font-extrabold text-slate-950 hover:bg-amber-300"
+            className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/35 bg-amber-400/10 px-5 py-2.5 text-sm font-bold text-amber-200 hover:bg-amber-400/20"
           >
-            <RotateCcw className="h-5 w-5" />
-            Try Exam Again
+            <RotateCcw className="h-4 w-4" />
+            Retake to Chase the 95%+ Supernova Trophy!
           </button>
         </div>
       )}
